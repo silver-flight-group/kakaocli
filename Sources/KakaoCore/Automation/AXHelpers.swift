@@ -208,17 +208,19 @@ public enum AXHelpers {
     }
 
     /// Find the self-chat row (identified by "badge me" image in the cell).
+    /// Also accepts the row whose name label is "나와의 채팅" (structure-based,
+    /// like findChatRow). Deliberately shallow: a recursive subtree walk
+    /// blocks on AX mach_msg for many elements on KakaoTalk 26.x.
     public static func findSelfChatRow(_ table: AXUIElement) -> AXUIElement? {
         for row in children(table) {
             guard role(row) == "AXRow" else { continue }
+            if chatRowName(row) == "나와의 채팅" { return row }
             for cell in children(row) {
                 guard role(cell) == "AXCell" else { continue }
                 for child in children(cell) {
-                    if role(child) == "AXImage" {
-                        let desc = description(child) ?? ""
-                        if desc.contains("badge me") {
-                            return row
-                        }
+                    if role(child) == "AXImage",
+                       let desc = description(child), desc.contains("badge me") {
+                        return row
                     }
                 }
             }
