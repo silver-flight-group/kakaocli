@@ -207,19 +207,21 @@ public enum AXHelpers {
         return nil
     }
 
-    /// Find the self-chat row (identified by "badge me" image in the cell).
+    /// Find the self-chat row by its name label. On KakaoTalk 26.x the label
+    /// reads "나와의 채팅, <nickname>" (not exactly "나와의 채팅"), and there
+    /// is no "badge me" AXImage in the cell at all — the profile is an
+    /// AXButton — so name matching is the only signal. Stops at the first
+    /// match; the table returns every chat row (2k+), so a full scan is slow.
     public static func findSelfChatRow(_ table: AXUIElement) -> AXUIElement? {
         for row in children(table) {
             guard role(row) == "AXRow" else { continue }
             for cell in children(row) {
                 guard role(cell) == "AXCell" else { continue }
                 for child in children(cell) {
-                    if role(child) == "AXImage" {
-                        let desc = description(child) ?? ""
-                        if desc.contains("badge me") {
-                            return row
-                        }
-                    }
+                    guard role(child) == "AXStaticText",
+                          let name = value(child), !name.isEmpty else { continue }
+                    if name.contains("나와의 채팅") { return row }
+                    break // first AXStaticText is the name label; don't check later ones
                 }
             }
         }
